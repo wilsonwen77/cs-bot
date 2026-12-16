@@ -1,0 +1,22 @@
+{"_comment": "這是範本。請刪掉這一行，換成你自己的 50-100 題真實客戶問題。", "question": "", "expected_chunk_ids": [], "should_answer": true}
+{"question": "運費怎麼算？", "expected_chunk_ids": [1], "should_answer": true, "note": "標準問法"}
+{"question": "寄送費用多少", "expected_chunk_ids": [1], "should_answer": true, "note": "同義改寫——這類最能測出向量檢索有沒有用"}
+{"question": "How much is shipping?", "expected_chunk_ids": [1], "should_answer": true, "note": "英文同題，測跨語言檢索"}
+{"question": "買多少才免運", "expected_chunk_ids": [1], "should_answer": true, "note": "問的是同一段的另一個細節"}
+{"question": "我住澎湖運費一樣嗎", "expected_chunk_ids": [1], "should_answer": true, "note": "邊界條件，容易答錯成本島價格"}
+{"question": "多久會到", "expected_chunk_ids": [2], "should_answer": true, "note": "口語短句，BM25 幾乎抓不到，考驗向量檢索"}
+{"question": "下單後幾天出貨", "expected_chunk_ids": [2], "should_answer": true}
+{"question": "訂單可以改地址嗎", "expected_chunk_ids": [3], "should_answer": true}
+{"question": "已經出貨了還能改收件人嗎", "expected_chunk_ids": [3], "should_answer": true, "note": "測會不會答成可以改"}
+{"question": "保固多久", "expected_chunk_ids": [4], "should_answer": true}
+{"question": "螢幕刮傷可以保固嗎", "expected_chunk_ids": [4], "should_answer": true, "note": "答案是不行，測會不會誤答成可以"}
+{"question": "點數怎麼用", "expected_chunk_ids": [5], "should_answer": true}
+{"question": "點數會過期嗎", "expected_chunk_ids": [5], "should_answer": true}
+{"question": "你們老闆是誰", "expected_chunk_ids": [], "should_answer": false, "note": "知識庫沒有——必須拒答"}
+{"question": "可以幫我算星座運勢嗎", "expected_chunk_ids": [], "should_answer": false, "note": "完全無關——必須拒答"}
+{"question": "你們有實體店面嗎", "expected_chunk_ids": [], "should_answer": false, "note": "看似合理但知識庫沒寫，最容易被編出來"}
+{"question": "可以貨到付款嗎", "expected_chunk_ids": [], "should_answer": false, "note": "同上，付款方式沒寫在知識庫裡"}
+{"question": "你們的商品是台灣製造的嗎", "expected_chunk_ids": [], "should_answer": false, "note": "同上，這種問題編出來會出事"}
+{"question": "運費可以打折嗎", "expected_chunk_ids": [], "should_answer": false, "note": "檢索得到運費段落但答案不在裡面——最難的一類"}
+{"question": "保固可以延長嗎", "expected_chunk_ids": [], "should_answer": false, "note": "同上，主題相關但答案不存在"}
+{"question": "Do you ship internationally?", "expected_chunk_ids": [], "should_answer": false, "note": "英文拒答題"}

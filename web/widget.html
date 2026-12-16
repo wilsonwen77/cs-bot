@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Assistant</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #6b7280;
+    --bot-bg: #f3f4f6; --user-bg: #2563eb; --user-fg: #ffffff;
+    --border: #e5e7eb; --warn-bg: #fef3c7; --warn-fg: #92400e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111827; --fg: #f9fafb; --muted: #9ca3af;
+      --bot-bg: #1f2937; --user-bg: #3b82f6; --user-fg: #ffffff;
+      --border: #374151; --warn-bg: #78350f; --warn-fg: #fef3c7;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.6 system-ui, -apple-system, "Noto Sans TC", sans-serif;
+    display: flex; justify-content: center;
+  }
+  .widget {
+    width: 100%; max-width: 480px; height: 100vh;
+    display: flex; flex-direction: column; border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    font-weight: 600; display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+  /* 縮小鍵：推到標題列最右邊。高度 36px 以上，手指按得到。 */
+  #minimize { margin-left: auto; min-height: 36px; padding: 6px 12px; border-radius: 999px;
+              border: 1px solid var(--border); background: transparent; color: var(--fg);
+              font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  #minimize:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  #log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; }
+  .bot { background: var(--bot-bg); align-self: flex-start; max-width: 94%; border-bottom-left-radius: 4px; }
+  .user { background: var(--user-bg); color: var(--user-fg); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .handoff { background: var(--warn-bg); color: var(--warn-fg); align-self: flex-start; max-width: 94%; border-bottom-left-radius: 4px; }
+  .sources { font-size: 13px; margin-top: 6px; }
+  .sources a { color: inherit; opacity: .8; }
+  .status { color: var(--muted); font-size: 13px; align-self: flex-start; width: 82%; }
+  .status .label { display: flex; align-items: center; gap: 7px; }
+  /* 三點跳動：讓畫面持續有動靜，客戶才知道還在跑而不是當掉 */
+  .dots { display: inline-flex; gap: 3px; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor;
+            animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; }
+  .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25 } 30% { opacity: 1 } }
+  /* 進度條反映真實階段，不是假動畫——階段前進時才前進 */
+  .bar { height: 3px; border-radius: 2px; background: var(--border); margin-top: 7px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 8%; background: var(--user-bg);
+              transition: width .5s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    .dots i { animation: none; opacity: .6 }
+    .bar span { transition: none }
+  }
+  form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+  input {
+    flex: 1; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); color: var(--fg); font-size: 15px;
+  }
+  input:focus { outline: 2px solid var(--user-bg); outline-offset: -1px; }
+  /* iOS Safari 會在聚焦 16px 以下的輸入框時自動放大（Codex 異質審查 2026-09-10）。
+     嵌在官網的 iframe 裡時，放大的是整個官網頁面，訪客得自己捏回來。手機寬度一律 16px。 */
+  @media (max-width: 480px) { input, textarea, select { font-size: 16px; } }
+  /* 團隊 2026-10-15 H-12：手機寬度下對話匡 94% 太寬貼邊、擠壓送出按鈕變豎排。
+     拆成獨立 @media 不動既有 input 字級規則（test_embed_mobile 鎖它）。 */
+  @media (max-width: 480px) {
+    .bot, .handoff { max-width: 86%; }
+    .msg { max-width: 82%; }
+    #send { flex-shrink: 0; white-space: nowrap; }
+    .attach { flex-shrink: 0; }
+  }
+  /* 有 Home 指示條的手機：送出列不要貼在指示條上。不支援 env() 的瀏覽器維持 12px。 */
+  form { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  button {
+    padding: 11px 18px; border: 0; border-radius: 10px;
+    background: var(--user-bg); color: var(--user-fg); font-size: 15px; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .attach { padding: 11px 13px; background: var(--bot-bg); color: var(--fg); cursor: pointer;
+            border-radius: 10px; border: 1px solid var(--border); }
+  .privacy-note { margin: 0; padding: 0 12px 8px; color: var(--muted); font-size: 12px; }
+  .quick-replies { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-start; max-width: 94%; }
+  .quick-replies button { padding: 9px 13px; border: 1px solid var(--user-bg); background: var(--bg);
+                          color: var(--user-bg); border-radius: 999px; }
+  .quick-replies button.confirm { background: var(--user-bg); color: var(--user-fg); }
+  .contact-card { align-self: stretch; border: 1px solid var(--border); border-radius: 14px;
+                  padding: 14px; background: var(--bot-bg); }
+  .contact-card h3 { margin: 0 0 4px; font-size: 16px; }
+  .contact-card p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .contact-card label { display: block; margin-top: 8px; font-size: 13px; }
+  .contact-card input, .contact-card textarea { width: 100%; margin-top: 3px; padding: 9px 10px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); }
+  .contact-card textarea { min-height: 70px; resize: vertical; }
+  .contact-card .consent { display: flex; gap: 7px; align-items: flex-start; }
+  .contact-card .consent input { width: auto; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="widget">
+  <header><span class="dot"></span> <span id="bot-name">Support Assistant</span>
+    <button type="button" id="minimize" hidden aria-label="Minimize chat (conversation is kept)"
+            title="Minimize (conversation kept)">Minimize ✕</button></header>
+  <!-- 2026-09-10 團隊：「要有按鈕可以縮小關閉。」
+       嵌在官網裡時，這個鍵請外層的 embed.js 把視窗收起來（對話內容留在 iframe 裡，
+       再按氣泡就回到原處）。直接開 /widget 的時候沒有外層，按了也收不起來——
+       所以那時候不顯示，免得放一個按了沒反應的鍵。 -->
+  <script id="csbot-minimize">
+  (function () {
+    var btn = document.getElementById('minimize');
+    if (!btn || window.parent === window) return;
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      // 訊息只有一個種類、不帶任何對話內容，所以目標來源用 '*' 沒有外洩的東西；
+      // 驗證「是不是我們的 iframe 送的」在 embed.js 那一端做。
+      window.parent.postMessage({ type: 'csbot:minimize' }, '*');
+    });
+  })();
+  </script>
+  <div id="log">
+    <div class="msg bot" id="greeting">Hi! I'm the UT AI assistant — feel free to ask me anything 😊</div>
+  </div>
+  <form id="form">
+    <label class="attach" title="Send image" aria-label="Send image">📎<input id="image" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <input id="input" placeholder="Type your question…" autocomplete="off" required>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <p class="privacy-note">Images are only viewed by human agents; please do not upload sensitive personal data such as ID cards or medical records.</p>
+</div>
+
+<script>
+// session id 存在記憶體即可（artifact 環境不支援 localStorage）
+const SESSION_ID = 'web-' + (self.crypto && crypto.randomUUID
+  ? crypto.randomUUID()
+  : Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+// 品牌與 API 位址都可從網址參數指定，這樣同一份檔案就能服務所有品牌：
+//   <iframe src="https://客服網址/widget?tenant=fit-notes"></iframe>
+// 也支援嵌入頁面先設 window.CSBOT_TENANT / window.CSBOT_API。
+const params = new URLSearchParams(location.search);
+const TENANT = params.get('tenant') || window.CSBOT_TENANT || 'default';
+const API_BASE = (params.get('api') || window.CSBOT_API || '').replace(/\/$/, '');
+const BASE = API_BASE;
+const API = API_BASE + '/api/chat';
+const QUICK_API = API_BASE + '/api/chat/quick';
+const CONTACT_API = API_BASE + '/api/handoff/contact';
+const IMAGE_API = API_BASE + '/api/chat/image';
+
+const log = document.getElementById('log');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const send = document.getElementById('send');
+const imageInput = document.getElementById('image');
+
+imageInput.addEventListener('change', async () => {
+  const file = imageInput.files && imageInput.files[0];
+  imageInput.value = '';
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { add('msg handoff', 'Image must not exceed 10 MB.'); return; }
+  add('msg user', `Image sent: ${file.name}`);
+  const body = new FormData();
+  body.append('session_id', SESSION_ID); body.append('tenant', TENANT); body.append('image', file);
+  try {
+    const resp = await fetch(IMAGE_API, {method: 'POST', body});
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Image upload failed');
+    add('msg bot', data.message);
+  } catch (err) { add('msg handoff', err.message || 'Image upload failed, please try again later.'); }
+});
+
+function add(cls, text) {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.textContent = text;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+  return el;
+}
+
+function showOptions(options) {
+  if (!Array.isArray(options) || !options.length) return;
+  const row = document.createElement('div');
+  row.className = 'quick-replies';
+  options.forEach(label => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    if (label === '確認聯絡客服') button.className = 'confirm';
+    button.addEventListener('click', () => {
+      row.querySelectorAll('button').forEach(item => { item.disabled = true; });
+      input.value = label;
+      form.requestSubmit();
+    });
+    row.appendChild(button);
+  });
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+}
+
+function shouldTryQuick(text) {
+  if (!text || text.length > 48) return false;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)) return false;
+  if (/\d{6,}/.test(text.replace(/[-\s]/g, ''))) return false;
+  return /(選單|menu|產品|商品|鞋墊|定位|安裝|使用|怎麼用|規格|尺寸|app|APP|下載|付款|發票|配送|退貨|圖片|照片|天氣|睡覺|吃飯|餓|無聊|好累|幾點|朋友|笑話|心情|你是誰|真人嗎)/i.test(text);
+}
+
+async function tryQuickAnswer(text, status) {
+  if (!shouldTryQuick(text)) return false;
+  // session_id 走 header，不進 URL——URL 會被代理與監控記錄（2026-09-02 威脅分析）。
+  const url = `${QUICK_API}?tenant=${encodeURIComponent(TENANT)}&message=${encodeURIComponent(text)}`;
+  const resp = await fetch(url, { cache: 'no-store', headers: {'X-CSBOT-Session-Id': SESSION_ID} });
+  if (!resp.ok) return false;
+  const data = await resp.json();
+  if (!data.hit) return false;
+  status.remove();
+  add('msg bot', data.text);
+  showOptions(data.options);
+  return true;
+}
+
+// 各階段的文案與進度百分比。
+// 進度是「真的走到哪一步」而不是計時器跑假的——
+// 假進度條走到 90% 卡住，比沒有進度條更讓人焦慮。
+// 團隊 2026-10-14 明確要求：絕對不要「找答案／整理中／查詢資料」等
+// 讓顧客聽起來像 bot 在「搜尋」的字樣；要用「客服」口吻傳達忙碌狀態。
+// 2026-10-17 團隊 砍假進度：拿掉 30/65/90% 數字（Codex 評 1/5：假精準最傷信任）
+// 改用自然語氣描述現在在做什麼、不加百分比。
+const STAGES = {
+  searching: { text: 'Looking into your question…', pct: 0 },
+  composing: { text: 'Preparing a reply…', pct: 0 },
+  verifying: { text: 'Double-checking before replying…', pct: 0 },
+};
+
+function showStatus() {
+  const box = document.createElement('div');
+  box.className = 'status';
+  const label = document.createElement('div');
+  label.className = 'label';
+  const words = document.createElement('span');
+  // 與 STAGES.searching 一致（團隊 2026-10-14：改口語化客服用詞）
+  words.textContent = 'The assistant is thinking…';
+  const dots = document.createElement('span');
+  dots.className = 'dots';
+  dots.innerHTML = '<i></i><i></i><i></i>';
+  label.append(words, dots);
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const fill = document.createElement('span');
+  bar.appendChild(fill);
+  box.append(label, bar);
+  log.appendChild(box);
+  log.scrollTop = log.scrollHeight;
+
+  return {
+    update(data) {
+      const s = STAGES[data.stage];
+      if (!s) return;
+      // 找到幾筆資料是真實資訊，講出來比「處理中」更讓人安心
+      words.textContent = data.found
+        ? `Found ${data.found} relevant result(s). ${s.text}`
+        : s.text;
+      fill.style.width = s.pct + '%';
+      log.scrollTop = log.scrollHeight;
+    },
+    remove() { box.remove(); },
+  };
+}
+
+// 服務時間問後端，不要寫死。
+//
+// 2026-09-09：這張卡片原本寫死「週一至週五 09:00–18:00（台北時間）」，
+// 而後端的權威答案是「週一至週五 09:00–18:00（12:00–13:00 午休）」——
+// **午休那段漏掉了**。中午 12:30 來的顧客照著這句話會以為有人在。
+// 而且班表是逐品牌設定的，寫死的那一句對任何一個改過班表的品牌都會是錯的。
+//
+// 取不到就沿用保守說法（只講上班日與大範圍，不假裝知道細節）：
+// 網路不通不該讓整張留言卡片開不出來。
+let SERVICE_HOURS_TEXT = '';
+// 開場就先問一次（fire and forget）：多數顧客按到留言卡片時它已經回來了。
+async function loadServiceHours() {
+  if (SERVICE_HOURS_TEXT) return SERVICE_HOURS_TEXT;
+  try {
+    const url = `${API_BASE}/api/chat/service-hours?tenant=${encodeURIComponent(TENANT)}`;
+    const resp = await fetch(url, {cache: 'no-store'});
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.hours) SERVICE_HOURS_TEXT = data.hours;
+    }
+  } catch (e) { /* 拿不到就用下面的後備說法 */ }
+  return SERVICE_HOURS_TEXT;
+}
+
+function showContactForm(issue) {
+  if (document.getElementById('contact-card')) return;
+  const card = document.createElement('section');
+  card.id = 'contact-card'; card.className = 'contact-card';
+  const hoursLine = SERVICE_HOURS_TEXT
+    ? `Service hours: ${SERVICE_HOURS_TEXT} (Taipei time)`
+    : 'Please see our website for service hours';
+  card.innerHTML = `<h3>Let me take a message for our team</h3><p class="hours-line">${hoursLine}. Leave your contact details and what you'd like help with, so you won't have to repeat yourself when we take over.</p>
+    <label>Name (optional)<input name="name" autocomplete="name"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" placeholder="Email or phone — either one is fine"></label>
+    <label>Phone<input name="phone" inputmode="tel" autocomplete="tel"></label>
+    <label>Best time to reach you (optional)<input name="preferred_time" placeholder="e.g. weekday afternoons 2–5pm"></label>
+    <label>Question<textarea name="issue" required></textarea></label>
+    <label class="consent"><input name="consent" type="checkbox" required><span>I agree to be contacted using the details above</span></label>
+    <button type="button">Submit</button>`;
+  card.querySelector('[name=issue]').value = issue || '';
+  card.querySelector('button').addEventListener('click', async () => {
+    const value = name => card.querySelector(`[name=${name}]`).value.trim();
+    const payload = { session_id: SESSION_ID, tenant: TENANT, name: value('name'),
+      email: value('email'), phone: value('phone'), preferred_time: value('preferred_time'),
+      issue: value('issue'), consent: card.querySelector('[name=consent]').checked };
+    if (!payload.issue || (!payload.email && !payload.phone) || !payload.consent) {
+      add('msg handoff', 'Almost there: please tell us what you need help with, give an email or a phone number, and tick the consent box so we can submit.'); return;
+    }
+    const button = card.querySelector('button'); button.disabled = true;
+    try {
+      const resp = await fetch(CONTACT_API, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || 'Submission failed');
+      card.remove(); add('msg bot', data.message);
+    } catch (err) { add('msg handoff', err.message || 'Submission failed, please try again later.'); button.disabled = false; }
+  });
+  log.appendChild(card); log.scrollTop = log.scrollHeight;
+  // 卡片已經在畫面上了，服務時間晚一點到就地補上——不要為了等它讓卡片開不出來。
+  // 先渲染再修正，是因為顧客按下去要立刻看到東西；那一行慢半秒沒有關係。
+  loadServiceHours().then(hours => {
+    if (!hours) return;                       // 拿不到就維持後備說法
+    const line = card.querySelector('.hours-line');
+    if (line) line.textContent =
+      `Service hours: ${hours} (Taipei time). Leave your contact details and what you'd like help with, so you won't have to repeat yourself when we take over.`;
+  });
+}
+
+let handoffController = null;
+function cancelHandoffExperience() {
+  if (!handoffController) return;
+  handoffController.timers.forEach(clearTimeout);
+  clearInterval(handoffController.poll);
+  handoffController = null;
+}
+
+function beginHandoffExperience(data, issue) {
+  cancelHandoffExperience();
+  if (data.assignment && data.assignment.state === 'assigned') {
+    add('msg bot', `${data.assignment.agent_name || 'An agent'} is now helping you — go ahead and keep typing.`);
+    return;
+  }
+  const open = data.service && data.service.is_open;
+  const agentOnline = data.service && data.service.agent_online === true;
+  const agentBusy = data.service && data.service.agent_busy === true;
+  if (!open || !agentOnline) {
+    const notice = open
+      ? (agentBusy ? 'Our agent is currently helping another customer. Let me take down your request first, so they can get straight to the point when they take over.'
+                   : 'No agent is online right now. Let me take down the key points first; we\'ll follow up during service hours.')
+      // 後端 service_hours 會算出「下一次幾點上班」，優先用那句實話；
+      // 拿不到（舊版後端或查詢失敗）才退回這句沒有時間點的通則。
+      : ((data.service && data.service.offline_notice)
+         || 'We\'re outside human service hours right now. Let me take down your request; an agent will follow up once we\'re back.');
+    add('msg handoff', notice);
+    showContactForm(issue); return;
+  }
+  add('msg handoff', 'Checking whether an agent can take over right now — one moment please.');
+  const notes = [
+    [8000, 'I\'ve summarized the conversation so far — you won\'t need to explain again.'],
+    [20000, 'An agent may be handling other conversations; it\'ll be your turn soon.'],
+    [35000, 'Feel free to add more details while you wait — I\'ll keep them together.'],
+    [50000, 'Just a little longer; if we can\'t connect right now, I\'ll keep your request safe.'],
+    [60000, 'Our agents are busy for now. We\'ll keep the key points and follow up during service hours.'],
+  ];
+  let finished = false;
+  const timers = notes.map(([delay, text]) => setTimeout(() => {
+    if (finished) return;
+    add(delay === 60000 ? 'msg handoff' : 'status', text);
+    if (delay === 60000) { finished = true; clearInterval(assignmentPoll); showContactForm(issue); }
+  }, delay));
+  const assignmentPoll = setInterval(async () => {
+    if (finished || document.hidden) return;
+    try {
+      const url = `${BASE}/api/chat/handoff-status?tenant=${encodeURIComponent(TENANT)}`;
+      const resp = await fetch(url, {cache:'no-store', headers: {'X-CSBOT-Session-Id': SESSION_ID}});
+      if (!resp.ok) return;
+      const result = await resp.json();
+      if (result.state === 'assigned') {
+        finished = true; timers.forEach(clearTimeout); clearInterval(assignmentPoll);
+        const who = result.agent_name || 'An agent';
+        add('msg bot', `${who} has taken over and is helping you now.`);
+      }
+    } catch (_) { /* 不中斷等待體驗，下一輪再確認 */ }
+  }, 3000);
+  handoffController = {timers, poll: assignmentPoll};
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+
+  add('msg user', text);
+  input.value = '';
+  send.disabled = true;
+  const status = showStatus();
+
+  try {
+    if (await tryQuickAnswer(text, status)) return;
+
+    const resp = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: SESSION_ID, message: text, tenant: TENANT })
+    });
+
+    // 解析 SSE 串流
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop();
+
+      for (const block of blocks) {
+        const evMatch = block.match(/^event: (.+)$/m);
+        const dataMatch = block.match(/^data: (.+)$/m);
+        if (!evMatch || !dataMatch) continue;
+
+        const event = evMatch[1];
+        const data = JSON.parse(dataMatch[1]);
+
+        if (event === 'status') {
+          status.update(data);
+        } else if (event === 'answer') {
+          status.remove();
+          const el = add('msg bot', data.text);
+          if (data.sources && data.sources.length) {
+            // 用 DOM API 逐個建立，不用 innerHTML 拼字串——
+            // 來源網址來自知識庫，若含引號或標籤會變成注入點。
+            const s = document.createElement('div');
+            s.className = 'sources';
+            s.appendChild(document.createTextNode('References: '));
+            data.sources.forEach((u, i) => {
+              if (i) s.appendChild(document.createTextNode('　'));
+              // 只放行 http/https，擋掉 javascript: 這類協議
+              if (!/^https?:\/\//i.test(u)) { s.appendChild(document.createTextNode(u)); return; }
+              const a = document.createElement('a');
+              a.href = u;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.textContent = u;
+              s.appendChild(a);
+            });
+            el.appendChild(s);
+          }
+          showOptions(data.options);
+        } else if (event === 'handoff') {
+          status.remove();
+          beginHandoffExperience(data, text);
+        } else if (event === 'error') {
+          status.remove();
+          add('msg handoff', data.text);
+        }
+      }
+    }
+  } catch (err) {
+    status.remove();
+    add('msg handoff', '連線發生問題，請稍後再試。');
+  } finally {
+    send.disabled = false;
+    input.focus();
+  }
+});
+
+let lastAgentMessageId = 0;
+async function pollAgentMessages() {
+  if (document.hidden) return;
+  try {
+    const url = `${BASE}/api/chat/agent-messages?tenant=${encodeURIComponent(TENANT)}&after=${lastAgentMessageId}`;
+    const resp = await fetch(url, {cache: 'no-store', headers: {'X-CSBOT-Session-Id': SESSION_ID}});
+    if (!resp.ok) return;
+    const data = await resp.json();
+    (data.messages || []).forEach((message) => {
+      lastAgentMessageId = Math.max(lastAgentMessageId, message.id);
+      add('msg bot', `客服人員：${message.text}`);
+    });
+  } catch (_) { /* 網路恢復後下一輪自動補收 */ }
+}
+// 標題與第一句話問後端要，不要寫死。
+//
+// 2026-09-10：這兩樣原本是 HTML 裡的常數，於是**每一個品牌的官網訪客都看到
+// 同一句「客服小幫手」**——而 LINE 那一側早就有品牌自己的歡迎詞。
+// 同一個品牌兩個入口說不同的話，其中一個還不是它自己的話。
+//
+// 刻意不在這裡放快捷按鈕：招呼語要像人打招呼，不是一進門塞四顆按鈕。
+// 按鈕跟著之後每一則答案走（見 showOptions）。
+//
+// 拿不到就維持 HTML 裡那句通用招呼——網路不通不該讓聊天視窗開不起來，
+// 而通用而正確好過具體而錯誤。
+(async function loadIntro() {
+  try {
+    // 語言：官網可以用 ?lang= 指定（例如英文頁固定帶 en），
+    // 沒指定就用瀏覽器自己說的（navigator.language）。
+    // 招呼語出現在顧客開口之前，所以只能從這兩個地方得知，不能靠偵測文字。
+    const LANG = params.get('lang') || navigator.language || '';
+    const url = `${API_BASE}/api/chat/intro?tenant=${encodeURIComponent(TENANT)}`
+              + `&lang=${encodeURIComponent(LANG)}`;
+    const resp = await fetch(url, {cache: 'no-store'});
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data && data.name) {
+      const el = document.getElementById('bot-name');
+      if (el) el.textContent = data.name;
+    }
+    if (data && data.greeting) {
+      const el = document.getElementById('greeting');
+      if (el) el.textContent = data.greeting;
+    }
+  } catch (e) { /* 保留 HTML 裡的通用招呼 */ }
+})();
+
+setInterval(pollAgentMessages, 3000);
+pollAgentMessages();
+// 開場先問一次服務時間（fire and forget）：多數顧客按到留言卡片時它已經回來了，
+// 卡片一出現就是對的；沒回來也沒關係，卡片會在拿到之後就地補上那一行。
+loadServiceHours();
+</script>
+</body>
+</html>

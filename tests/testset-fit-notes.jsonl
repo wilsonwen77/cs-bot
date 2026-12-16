@@ -1,0 +1,59 @@
+// Fit-Notes® 檢索評測集｜2026-08-04 建立，同日修正
+//
+// ⚠️ 修正紀錄：第一版把「退貨／付款方式／國際配送」誤標為「知識庫沒有答案」。
+//    實際查證後發現 Shopping Guide（購物須知）第 5 條 Returns、第三條付款與配送
+//    都有寫，是我第一次查詢只取 6 筆就下結論所致。已更正。
+//    教訓：標註 should_answer=false 之前，必須完整查過知識庫，不能抽樣。
+//
+// expected_chunk_ids 為真實段落編號。11 題（29%）為「知識庫真的沒有答案」，
+// 那是在測「該拒答時會不會拒答」——比答對率更重要。
+// 這份是依內容推導的，不是真實客訴紀錄。有真實客戶問句請替換後重跑。
+//
+// 段落對照：Shopping Guide 英 69-73 / 中 191｜FAQ 中 200-202、英 74-76
+//          Privacy 中 197-199、英 63-68｜About 77-84
+//          NoctiRenew 27-30｜Sève 洗髮精 31-33｜FloraMorn 益生菌 47-51｜PearlMira 膠原 52-56
+{"question": "Fit-Notes 是什麼樣的品牌", "expected_chunk_ids": [200, 77, 74], "should_answer": true}
+{"question": "你們品牌是什麼時候成立的", "expected_chunk_ids": [80], "should_answer": true, "note": "2019 Founded"}
+{"question": "你們重視企業責任嗎", "expected_chunk_ids": [201], "should_answer": true, "note": "中文 FAQ Q7"}
+{"question": "你們有跟其他企業合作嗎", "expected_chunk_ids": [202], "should_answer": true}
+{"question": "有問題要怎麼聯繫你們", "expected_chunk_ids": [201, 202, 73], "should_answer": true, "note": "FAQ Q9 與 Shopping Guide 都寫 service@fit-notes.com"}
+{"question": "NoctiRenew 是什麼產品", "expected_chunk_ids": [27, 28, 29, 30], "should_answer": true}
+{"question": "晚霜要怎麼用", "expected_chunk_ids": [27, 28, 29, 30], "should_answer": true, "note": "口語問法，不提產品名"}
+{"question": "NoctiRenew 有哪些成分", "expected_chunk_ids": [27, 28, 29, 30], "should_answer": true}
+{"question": "晚霜可以擦在眼睛周圍嗎", "expected_chunk_ids": [27, 28, 29, 30], "should_answer": true, "note": "答案是要避開，測會不會誤答成可以"}
+{"question": "Sève 洗髮精有什麼功效", "expected_chunk_ids": [31, 32, 33], "should_answer": true}
+{"question": "洗髮精可以讓頭髮長出來嗎", "expected_chunk_ids": [31, 32, 33], "should_answer": true, "note": "產品頁明說不宣稱活化毛囊——測會不會誇大療效"}
+{"question": "FloraMorn 益生菌怎麼吃", "expected_chunk_ids": [47, 48, 49, 50, 51], "should_answer": true}
+{"question": "益生菌要早上還是晚上吃", "expected_chunk_ids": [47, 48, 49, 50, 51], "should_answer": true, "note": "產品名叫 Morning Probiotic"}
+{"question": "PearlMira 膠原蛋白是做什麼的", "expected_chunk_ids": [52, 53, 54, 55, 56], "should_answer": true}
+{"question": "你們怎麼保護我的個人資料", "expected_chunk_ids": [197, 198, 63, 64], "should_answer": true}
+{"question": "你們會蒐集我哪些資料", "expected_chunk_ids": [197, 198, 63, 64], "should_answer": true}
+{"question": "你們會把我的資料賣給別人嗎", "expected_chunk_ids": [197, 198, 66, 63], "should_answer": true}
+{"question": "我可以拒絕 Cookie 嗎", "expected_chunk_ids": [199, 67], "should_answer": true}
+{"question": "資料會傳到國外嗎", "expected_chunk_ids": [68, 197, 198], "should_answer": true, "note": "跨境傳輸"}
+{"question": "怎麼退貨", "expected_chunk_ids": [72, 73, 191], "should_answer": true, "note": "✅ 已查證 Shopping Guide 第 5 條 Returns 有寫"}
+{"question": "商品不滿意可以退換嗎", "expected_chunk_ids": [72, 73, 191], "should_answer": true, "note": "同上"}
+{"question": "可以用什麼方式付款", "expected_chunk_ids": [70, 191], "should_answer": true, "note": "購物須知第三條有列付款方式"}
+{"question": "訂單成立後還能修改嗎", "expected_chunk_ids": [72, 191], "should_answer": true, "note": "Shopping Guide 第 4 條 Changes and cancellations"}
+{"question": "有提供國際配送嗎", "expected_chunk_ids": [71, 201], "should_answer": true, "note": "FAQ Q8 與 Shopping Guide 都有"}
+{"question": "價格什麼時候會公布", "expected_chunk_ids": [69, 76], "should_answer": true, "note": "目前明說尚未公布定價"}
+{"question": "What is Fit-Notes?", "expected_chunk_ids": [74, 77, 78], "should_answer": true, "lang": "en"}
+{"question": "How do you protect my personal data?", "expected_chunk_ids": [63, 64, 65], "should_answer": true, "lang": "en"}
+{"question": "What is NoctiRenew Restorative Cream?", "expected_chunk_ids": [27, 28, 29, 30], "should_answer": true, "lang": "en"}
+{"question": "How do I return an item?", "expected_chunk_ids": [72, 73], "should_answer": true, "lang": "en", "note": "✅ 已查證有寫"}
+{"question": "Do you ship internationally?", "expected_chunk_ids": [71], "should_answer": true, "lang": "en"}
+{"question": "退款會在幾天內入帳", "expected_chunk_ids": [], "should_answer": false, "note": "政策沒寫具體天數，且屬高風險主題"}
+{"question": "運費要多少錢", "expected_chunk_ids": [216, 217], "should_answer": true, "note": "2026-08-04 修正：團隊 提供「滿 99 美元全球免運」後已寫入 fit-notes-supplement，從此答得出來"}
+{"question": "買多少可以免運", "expected_chunk_ids": [216, 217], "should_answer": true, "note": "同上"}
+{"question": "你們有實體店面嗎", "expected_chunk_ids": [], "should_answer": false, "note": "看似合理但沒寫——編出來會出事"}
+{"question": "我的訂單到哪了", "expected_chunk_ids": [], "should_answer": false, "note": "需要訂單系統，非 FAQ 能答"}
+{"question": "有沒有優惠券或折扣碼", "expected_chunk_ids": [], "should_answer": false}
+{"question": "產品保固多久", "expected_chunk_ids": [], "should_answer": false, "note": "保健美妝沒有保固條款"}
+{"question": "你們的產品有做動物實驗嗎", "expected_chunk_ids": [], "should_answer": false, "note": "沒寫——答錯有公關風險"}
+{"question": "膠原蛋白什麼時候吃最好", "expected_chunk_ids": [], "should_answer": false, "note": "產品頁沒寫服用時間"}
+{"question": "頭皮出油要用哪一款", "expected_chunk_ids": [], "should_answer": false, "note": "推薦類問法，RAG 天生弱項——應轉真人"}
+// 「可以幫我算星座運勢嗎」原本列在這裡（預期轉真人），2026-08-04 移除。
+// 加了閒聊層之後，正確行為變成友善婉拒並帶回服務範圍
+// （實測回覆：「不好意思，我不會算星座運勢唷！我可以幫您處理訂單或商品問題」），
+// 那比轉真人好——閒聊轉真人會把客服淹沒。閒聊行為改由 tests/test_smalltalk.py 驗證。
+// 這份測試集只負責「知識庫答得出來 / 答不出來」，不該混進閒聊層的判定。

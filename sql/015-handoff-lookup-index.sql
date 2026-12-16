@@ -1,0 +1,92 @@
+-- handoffs.conversation_id 的查找索引。
+-- 純新增、可重複執行，不改動任何既有資料。
+--
+-- ---------------------------------------------------------------
+-- 為什麼需要它
+-- ---------------------------------------------------------------
+-- handoffs 這張表從建表到現在，唯一的索引是 handoffs_pkey(id) 和
+-- idx_handoffs_open(created_at) WHERE resolved_at IS NULL，
+-- 也就是說「用 conversation_id 找工單」這件事完全沒有索引可用。
+-- 但外鍵 handoffs_conversation_id_fkey 是宣告在 conversation_id 上的，
+-- PostgreSQL 不會自動幫外鍵欄位建索引——這是很常見的漏建。
+--
+-- 2026-09-01 對正式庫（PostgreSQL 16.14、handoffs 60 筆、conversations 12,835 筆）
+-- 實測 pg_stat_user_tables：
+--     handoffs: seq_scan = 6718, seq_tup_read = 404687, idx_scan = 31
+-- 也就是 99.5% 的 handoffs 存取都是全表掃描。現在一次掃 5 個 page 不痛不癢，
+-- 但那個 6718 是會跟著流量長的，而 5 是會跟著工單量長的。
+--
+-- 四個實際會踩到的地方（都是 conversation_id 等值查找，都量到 Seq Scan）：
+--
+--   1. app/channels/web_channel.py:204 handoff_status —— 訪客端輪詢端點，
+--      最熱的一條。EXPLAIN (ANALYZE, BUFFERS) 實測 plan：
+--          Hash Join  (Hash Cond: h.conversation_id = c.id)
+--            -> Seq Scan on handoffs h  (rows=44, Buffers: shared hit=5)
+--            -> Hash -> Index Scan using conversations_tenant_channel_user_key (rows=1)
+--          Execution Time: 0.183 ms
+--      conversations 那側已經被索引縮到剛好 1 筆，handoffs 這側卻整張掃過去。
+--      每一個開著網頁的訪客、每一次輪詢，都掃一次整張 handoffs。
+--
+--   2. app/store.py:280 結案後檢查是否還有未結工單：
+--          SELECT count(*) FROM handoffs WHERE conversation_id = $1 AND resolved_at IS NULL
+--      實測：Seq Scan on handoffs, Rows Removed by Filter: 60, Buffers: shared hit=5
+--
+--   3. app/observability.py:15 顧客工作表的 had_handoff 相關子查詢，
+--      每頁 51 列。目前 planner 把它做成 hashed subplan（整張掃一次建雜湊，
+--      loops=1），所以還撐得住；但 hashed subplan 是 work_mem 撐得下才成立的，
+--      這台是 4MB。handoffs 大到雜湊塞不進去時，會退化成每列各掃一次全表，
+--      也就是一頁 51 次全表掃描。那是斷崖，不是斜坡。
+--
+--   4. 外鍵 ON DELETE CASCADE。刪一筆 conversation 時，PostgreSQL 必須在
+--      handoffs 找出所有 referencing 列，沒索引就是一次全表掃描。實測：
+--          LockRows -> Seq Scan on handoffs x  (Filter: conversation_id = ...)
+--                      Rows Removed by Filter: 60
+--      evidence/ut-synthetic-data-cleanup-20260824/cleanup_test_data.py:170
+--      的 `DELETE FROM conversations WHERE id = ANY($1::bigint[])` 是批次刪，
+--      刪 N 筆就是 N 次全表掃描——N × handoffs 全表，乘出來的。
+--
+-- 不加會怎樣：上面四處全部維持 O(handoffs 全表)。工單 60 張時每次 5 個 page、
+-- 0.03 ms，感覺不到；工單長到 5 萬張時 handoffs 大約 4,000 個 page，
+-- 同樣四處變成每次掃 4,000 個 page。第 1 項乘上訪客輪詢頻率，
+-- 第 3 項可能直接掉進 51 倍的斷崖。加了之後這四處都是 B-tree 等值查找，
+-- 成本從跟著表長，變成幾乎不動。
+--
+-- ---------------------------------------------------------------
+-- 這個索引「不能」做的事——別誤會它
+-- ---------------------------------------------------------------
+-- 它**不會**修好 /admin/handoffs 工作台清單那個查詢。
+-- 那個查詢 2026-09-01 實測的 plan 是：
+--     Merge Join (Merge Cond: c.id = h.conversation_id)
+--       -> Index Scan using conversations_pkey on conversations c
+--            (rows=12813 估, actual rows=1824)
+--       -> Sort -> Seq Scan on handoffs h (rows=60)
+--     Execution Time: 0.946 ms, Buffers: shared hit=259
+-- 為了配 60 張工單而在 conversations 上掃了 1,824 筆，看起來很像缺索引，
+-- 但那是 join 策略造成的，不是缺 handoffs 索引。證據：把 merge/hash join
+-- 關掉逼 planner 走 nested loop（沒有新增任何索引），那 1,824 筆直接消失：
+--     Nested Loop
+--       -> Seq Scan on handoffs h (rows=60)
+--       -> Index Scan using conversations_id_tenant_unique on conversations c
+--            (Index Cond: id = h.conversation_id, loops=60)
+--     Execution Time: 0.502 ms, Buffers: shared hit=194
+-- 探測側用的是既有的 conversations_id_tenant_unique，全程不需要這個新索引。
+-- 那個查詢的 WHERE 裡根本沒有 conversation_id 條件——它要的是「全部」工單，
+-- 所以 handoffs 上任何索引都減少不了要讀的工單筆數。
+--
+-- 反過來還要小心：這個索引讓 merge join 可以省掉排序 60 筆的成本，
+-- 等於讓那個會掃 conversations 的 plan 變得更便宜一點，
+-- 理論上會讓 planner 更傾向留在 merge join。所以工作台那條查詢真正的解法
+-- 是改寫查詢或調整 join 條件（例如讓 tenant 過濾能推到 handoffs 這側），
+-- 不是加索引。那是另一件事，不在這個檔案的範圍內。
+--
+-- ---------------------------------------------------------------
+-- 成本
+-- ---------------------------------------------------------------
+-- 多一個索引不是免費的：每次 INSERT/UPDATE handoffs 要多維護一棵 B-tree，
+-- 也多佔磁碟。以 handoffs 目前 176 kB、寫入頻率遠低於讀取來看，這個代價很小。
+-- 建立時 CREATE INDEX 會拿 SHARE 鎖擋住該表寫入；60 筆是毫秒級，感覺不到。
+-- 若套用時 handoffs 已經很大，改用 CREATE INDEX CONCURRENTLY 手動執行
+-- （CONCURRENTLY 不能放在交易區塊裡，所以這個檔案裡不用它）。
+
+CREATE INDEX IF NOT EXISTS idx_handoffs_conversation
+    ON handoffs(conversation_id);

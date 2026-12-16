@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>嵌入示範｜模擬客戶網站</title>
+<style>
+  /* 刻意用一套「有主見」的樣式，測試客戶網站的 CSS 會不會污染聊天視窗。
+     iframe 隔離若失效，這裡的字型與顏色就會滲進去。 */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,"Noto Serif TC",serif;color:#3a2f28;
+       background:linear-gradient(160deg,#faf7f2,#f0e9de)}
+  header{padding:22px 32px;border-bottom:1px solid #e3d9c9;
+         display:flex;justify-content:space-between;align-items:center}
+  header b{font-size:20px;letter-spacing:.05em}
+  nav a{margin-left:20px;color:#7a6a58;text-decoration:none;font-size:14px}
+  main{max-width:860px;margin:56px auto;padding:0 24px}
+  h1{font-size:34px;line-height:1.3;margin:0 0 16px}
+  p{line-height:1.9;color:#5c4f44}
+  .note{margin-top:40px;padding:18px 20px;background:#fff;border:1px solid #e3d9c9;
+        border-radius:10px;font-family:-apple-system,"Segoe UI","Noto Sans TC",sans-serif}
+  .note h2{margin:0 0 10px;font-size:15px}
+  .note li{margin:6px 0;font-size:14px;color:#5c4f44}
+  code{background:#f4efe6;padding:2px 6px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<header><b>模擬客戶網站</b>
+  <nav><a href="#">商品</a><a href="#">關於</a><a href="#">聯絡</a></nav>
+</header>
+<main>
+  <h1>這是一個假的客戶網站，用來測試嵌入碼</h1>
+  <p>這一頁除了下面那一行 <code>&lt;script&gt;</code> 之外，沒有任何跟客服系統相關的程式碼。
+     右下角應該會自己長出一顆客服氣泡——那就是客戶貼上一行程式碼之後會看到的結果。</p>
+  <p>這一頁刻意用了襯線字型與米色系配色。如果 iframe 的隔離有效，
+     聊天視窗裡應該仍是原本的無襯線字型與白底，完全不受這裡的樣式影響。</p>
+
+  <div class="note">
+    <h2>驗收重點</h2>
+    <ul>
+      <li>右下角出現藍色圓形氣泡</li>
+      <li>點一下展開聊天視窗、再點一下收合</li>
+      <li>按 Esc 可以關閉</li>
+      <li>聊天視窗的字型與配色<strong>不受本頁襯線字型影響</strong>（iframe 隔離）</li>
+      <li>視窗縮到 480px 以下時，聊天視窗改為全螢幕</li>
+      <li>主控台可呼叫 <code>csbot.open()</code> / <code>csbot.close()</code></li>
+    </ul>
+  </div>
+</main>
+
+<!-- 客戶只要貼這一行 -->
+<script src="/embed.js?tenant=fit-notes" async></script>
+</body>
+</html>

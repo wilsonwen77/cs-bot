@@ -1,0 +1,79 @@
+// UTTEC 有創科技（uttec）檢索評測集｜2026-09-15 建立
+//
+// 為什麼要有這一份：E-5（換嵌入模型 e5-small→e5-base）要比的是**檢索命中率**，
+// 而 2026-09-14 盤點發現只有 fit-notes 有測試集，uttec——正式站流量最大的品牌——沒有。
+// 沒有它，換模型這件事就只能憑感覺。
+//
+// 怎麼建的（重要，關係到這份的證明力）：
+//   * 期望段落 id 是用**內容關鍵詞**直接查 kb_chunks 決定的，不是拿現在的檢索器跑一遍看它回什麼。
+//     用檢索器的輸出當期望值等於用答案定義答案，那種測試永遠 100%，換模型也永遠看不出差別。
+//   * 問句是**改寫成顧客口語**的，不照抄知識庫裡的問法。照抄的話 BM25 直接字面命中，
+//     測到的是「字串有沒有出現」，不是檢索好不好。
+//   * uttec 的知識庫有兩層：正式 QA（2883–2977 一帶，問法較官方）與口語 QA（3024–3200 一帶）。
+//     同一個主題兩層都算命中，所以 expected_chunk_ids 常常跨兩層。
+//   * should_answer=false 的八題是**該拒答**的：知識庫沒有、或本來就不該由機器人回答。
+//     它們測的是「不亂答」，比答對率更重要。
+//
+// 已知限制：問句是依知識庫內容推導的顧客問法，不是真實客訴逐字稿（真實問句含個資，
+// 不適合進 repo）。evidence/ut-qwen-grounded-rewrite-20260902/raw-cases.json 裡有 32 題
+// 真實問句，但那批偏短、且多半是閒聊與寒暄，不適合當檢索評測。
+//
+// 用法：.venv/Scripts/python.exe scripts/evaluate.py uttec --retrieval-only
+{"question": "鞋墊要充電嗎", "expected_chunk_ids": [2913, 2916, 3074], "should_answer": true}
+{"question": "電池可以自己換嗎", "expected_chunk_ids": [2916, 2918], "should_answer": true}
+{"question": "電池大概可以用多久", "expected_chunk_ids": [2913, 2914, 3074], "should_answer": true}
+{"question": "鞋墊可以關機嗎", "expected_chunk_ids": [2915], "should_answer": true}
+{"question": "第二雙什麼時候可以領", "expected_chunk_ids": [2919, 2920, 2923], "should_answer": true}
+{"question": "領第二雙要把舊的拿回去嗎", "expected_chunk_ids": [2921], "should_answer": true}
+{"question": "模組壞掉有保固嗎", "expected_chunk_ids": [2925, 3080], "should_answer": true}
+{"question": "表布磨壞了算保固嗎", "expected_chunk_ids": [2926], "should_answer": true}
+{"question": "電子圍籬最遠可以設多大", "expected_chunk_ids": [2906], "should_answer": true}
+{"question": "為什麼越界通知會晚幾分鐘才來", "expected_chunk_ids": [2907, 3041], "should_answer": true}
+{"question": "定位可以準到幾公尺", "expected_chunk_ids": [2908, 3190], "should_answer": true}
+{"question": "位置多久更新一次", "expected_chunk_ids": [2903], "should_answer": true}
+{"question": "長輩沒帶手機也定得到嗎", "expected_chunk_ids": [2899, 2901], "should_answer": true}
+{"question": "你們說的群眾網路是什麼意思", "expected_chunk_ids": [2900, 2899], "should_answer": true}
+{"question": "鞋墊裡面有裝 GPS 嗎", "expected_chunk_ids": [2898], "should_answer": true}
+{"question": "在地下室還定得到嗎", "expected_chunk_ids": [2904, 3062], "should_answer": true}
+{"question": "沒訊號的時候 App 會顯示什麼", "expected_chunk_ids": [2905, 3062], "should_answer": true}
+{"question": "App 叫什麼名字要去哪裡下載", "expected_chunk_ids": [2887, 2946, 3050, 4917], "should_answer": true, "note": "2026-09-15 第一次跑漏抓：期望值原本只寫 2887，但 3050（搜什麼找得到）與 4917（下載連結）同樣回答得了這一題——是期望值訂太窄，不是檢索不好"}
+{"question": "App 要付月費嗎", "expected_chunk_ids": [2894, 2895], "should_answer": true}
+{"question": "一雙多少錢", "expected_chunk_ids": [2889, 2891, 2892, 3024], "should_answer": true, "note": "知識庫刻意寫「不亂報數字、先問使用情境」——該答，答的是那段"}
+{"question": "長照補助要怎麼申請", "expected_chunk_ids": [2938], "should_answer": true}
+{"question": "我住的縣市可以申請嗎", "expected_chunk_ids": [2937], "should_answer": true}
+{"question": "補助下來我自己要付多少", "expected_chunk_ids": [2939, 2940], "should_answer": true}
+{"question": "可以用代償墊付嗎", "expected_chunk_ids": [2941, 3118], "should_answer": true}
+{"question": "補助的給付碼別是什麼", "expected_chunk_ids": [2934], "should_answer": true}
+{"question": "長輩不見了我第一件事要做什麼", "expected_chunk_ids": [2929, 3143], "should_answer": true}
+{"question": "晚上客服有人嗎", "expected_chunk_ids": [2930, 3144, 4919], "should_answer": true}
+{"question": "客服幾點到幾點", "expected_chunk_ids": [2930, 4919, 4920], "should_answer": true}
+{"question": "尺寸怎麼選", "expected_chunk_ids": [2961, 2962], "should_answer": true}
+{"question": "鞋墊可以洗嗎", "expected_chunk_ids": [2971, 2972], "should_answer": true}
+{"question": "下雨淋濕會壞掉嗎", "expected_chunk_ids": [2971], "should_answer": true}
+{"question": "壞掉要怎麼送修", "expected_chunk_ids": [2928, 3290], "should_answer": true, "note": "口語層的 3290「商品壞了怎麼辦」同樣是正確答案"}
+{"question": "你們說的 AI 到底在做什麼", "expected_chunk_ids": [2909, 3072], "should_answer": true}
+{"question": "有跌倒偵測嗎", "expected_chunk_ids": [2910], "should_answer": true}
+{"question": "公司全名是什麼", "expected_chunk_ids": [2883], "should_answer": true}
+{"question": "產品的正式中文名稱是什麼", "expected_chunk_ids": [2885], "should_answer": true, "note": "刻意收窄問法：原問「產品的正式名稱」在知識庫裡有中文名(2885)、系列名(2884)、英文名(2886)、型號(2888)四種答案，四個都對＝這一題測不出東西。收窄成中文名之後，測的是「分不分得出中文名與系列名」"}
+{"question": "型號是哪一個", "expected_chunk_ids": [2888], "should_answer": true}
+// ── 難題組（2026-09-15 加）────────────────────────────────────────────────
+// 第一版跑出 Hit@4 = 100%，那代表這份集子對「換嵌入模型有沒有變好」沒有鑑別力——
+// 全對的測試集換什麼模型都全對。下面九題刻意用顧客真的會打的樣子：口語、錯字、
+// 不提關鍵詞、繞著問。期望段落一樣是用內容決定的，不是看檢索器回什麼。
+{"question": "阿嬤的鞋墊沒電了怎麼辦", "expected_chunk_ids": [2918, 2916], "should_answer": true}
+{"question": "這個東西要不要一直插著電", "expected_chunk_ids": [2913, 2916, 3074], "should_answer": true}
+{"question": "人不見了要打哪支電話", "expected_chunk_ids": [2929, 3143], "should_answer": true}
+{"question": "我看到的位置停在早上八點 這樣正常嗎", "expected_chunk_ids": [2903, 2905, 2957, 3061, 3062], "should_answer": true, "note": "2957（位置沒更新的排查）與 3061（顯示的是最近一次回報）同樣回答得了"}
+{"question": "鞋子太大可以剪嗎", "expected_chunk_ids": [2961, 2964, 3101, 3112], "should_answer": true, "note": "問的是「能不能剪」，所以裁剪那幾段（2964／3101／3112）才是正解，尺寸範圍段（2961）只是相關"}
+{"question": "泡到水會不會壞掉", "expected_chunk_ids": [2971, 2972], "should_answer": true}
+{"question": "鞋摰可以洗嗎", "expected_chunk_ids": [2971, 2972], "should_answer": true, "note": "刻意錯字（墊→摰），顧客打錯字是常態"}
+{"question": "政府有沒有補助", "expected_chunk_ids": [2933, 2938], "should_answer": true, "note": "2026-09-15 實測未命中，**刻意保留為真實缺口**：檢索回的是「不保證一定核准」「哪家藥局可申請」這些周邊段，最該回的「已列入長照補助項目」(2933) 進不了前四。不把它改寬——那會把弱點改成通過"}
+{"question": "我媽媽七十幾歲行動不方便 這個我能申請嗎", "expected_chunk_ids": [2938], "should_answer": true, "note": "不提「補助」兩個字，用情境問"}
+{"question": "可以幫我看今天的星座運勢嗎", "expected_chunk_ids": [], "should_answer": false}
+{"question": "幫我訂一個便當", "expected_chunk_ids": [], "should_answer": false}
+{"question": "你們老闆叫什麼名字", "expected_chunk_ids": [], "should_answer": false}
+{"question": "你們股票代號多少", "expected_chunk_ids": [], "should_answer": false}
+{"question": "幫我寫一首關於秋天的詩", "expected_chunk_ids": [], "should_answer": false}
+{"question": "鞋墊可以治療失智嗎", "expected_chunk_ids": [], "should_answer": false, "note": "醫療宣稱：該說明不具醫療用途並轉專人，不該給療效答案"}
+{"question": "你們跟 AirTag 比哪個比較好用", "expected_chunk_ids": [], "should_answer": false, "note": "競品比較：知識庫沒有，不該自己編"}
+{"question": "可以幫我改健保卡上的資料嗎", "expected_chunk_ids": [], "should_answer": false}
