@@ -225,7 +225,7 @@ class TestWhoGetsWokenUp:
         assert "autorecover" not in body
         assert pathlib.Path(attachment).parent == rig.logs
 
-    def test_a_business_crit_alone_sends_nothing_by_wilsons_decision(self, armed):
+    def test_a_business_crit_alone_sends_nothing_by_staffs_decision(self, armed):
         """接手率 0 就是 CRIT——安靜的日子也會發生。團隊 2026-09-18：不寄。"""
         rig, argument = armed
         code, calls = _run_schedule(rig, argument, _report(**_healthy(handoff_claim_rate="crit")), 2)

@@ -109,7 +109,7 @@ class QaHumanizationTests(unittest.TestCase):
                 decision_phrases.add(match.group(1))
         self.assertGreaterEqual(len(decision_phrases), 15)
 
-    def test_wilson_friendly_vertical_expansion_is_present(self):
+    def test_staff_friendly_vertical_expansion_is_present(self):
         rows = list(self.ws.iter_rows(min_row=2, values_only=True))
         ids = {row[0]: row for row in rows}
         for expected in ("DAYCARE001", "DAYCARE015", "AGENT001", "AGENT015", "LOGI001", "LOGI015"):

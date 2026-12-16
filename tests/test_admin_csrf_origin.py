@@ -22,7 +22,7 @@ import httpx  # noqa: E402
 from app import admin, admin_web_bots, main  # noqa: E402
 from app.admin_auth import Actor  # noqa: E402
 
-ADMIN = Actor(4, "wilson.admin", "團隊 Wen", "admin", frozenset())
+ADMIN = Actor(4, "staff.admin", "Demo User", "admin", frozenset())
 ROUTES = ("/admin/login", "/admin/handoffs/1/claim", "/admin/knowledge/1/approve", "/admin/tenants/21/settings")
 
 

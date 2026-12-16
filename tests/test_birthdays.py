@@ -180,11 +180,11 @@ class BirthdayStorageTests(IsolatedSchemaTestCase):
         member_id = await self._member()
         self.assertTrue(await birthdays.set_birthday(
             self.pool, tenant_id=self.tenant_id, member_id=member_id,
-            month=3, day=5, source="agent:wilson"))
+            month=3, day=5, source="agent:staff"))
         stored = await birthdays.birthday_of(self.pool, member_id,
                                              tenant_id=self.tenant_id)
         self.assertEqual((stored["birth_month"], stored["birth_day"]), (3, 5))
-        self.assertEqual(stored["birthday_source"], "agent:wilson")
+        self.assertEqual(stored["birthday_source"], "agent:staff")
         self.assertIsNotNone(stored["birthday_updated_at"])
 
     async def test_clearing_a_birthday_clears_the_source_too(self):

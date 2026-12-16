@@ -68,7 +68,7 @@ class KnifeLedgerGate(unittest.TestCase):
             v, _ = check(table(row(s4=s4)))
             self.assertTrue(v, s4)
 
-    def test_wilson_override_needs_a_real_receipt_naming_the_knife_and_revision(self):
+    def test_staff_override_needs_a_real_receipt_naming_the_knife_and_revision(self):
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d)
             (root / "devloop/decisions").mkdir(parents=True)
@@ -234,27 +234,27 @@ class PreDeployCheck(unittest.TestCase):
         self.assertEqual([], self._check(rev=self.head, commits=[self.parent], paths=["docs/does-not-exist.md"]),
                          "rev 上不存在的檔不部署也不擋")
 
-    def test_override_d_needs_wilsons_fixed_sentence_a_timestamp_and_seven_days(self):
+    def test_override_d_needs_staffs_fixed_sentence_a_timestamp_and_seven_days(self):
         """團隊 2026-09-14「override 用 D」：部署前的 override 收據要有固定句型、團隊 訊息時間戳、7 天內；legacy 收據永不放行。"""
         import datetime
         rel = "devloop/decisions/ok.md"
         (self.root / "devloop/decisions").mkdir(parents=True)
         s4 = f"有條件 r2（治理鏈）；團隊 override：overrideReceipt={rel}"
         self._set(row(s3=self.head, s4=s4, s5="—", s6="—"))
-        good = (f"# 收據\n- 刀：X\n- revision {self.head}\n\noverride ok X {self.head} 2026-09-14\nwilson_message_at=2026-09-14T15:00:00+08:00\n")
+        good = (f"# 收據\n- 刀：X\n- revision {self.head}\n\noverride ok X {self.head} 2026-09-14\nstaff_message_at=2026-09-14T15:00:00+08:00\n")
         (self.root / rel).write_text(good, encoding="utf-8")
         ok_today = datetime.date(2026, 9, 20)
         rows = {r.name: r for r in kl.parse_rows(self.ledger.read_text(encoding="utf-8"))}
         self.assertEqual([], kl.override_receipt(rows["X"], self.root, strict=True, today=ok_today)[1], "7 天內、句型與時間戳齊全 → 放行")
         self.assertTrue(any("已過期" in p for p in kl.override_receipt(rows["X"], self.root, strict=True, today=datetime.date(2026, 9, 22))[1]))
         for body, why in ((good.replace("override ok X", "override ok Y"), "句型刀名不是這一列"),
-                          (good.replace("\nwilson_message_at=2026-09-14T15:00:00+08:00", ""), "沒有時間戳"),
+                          (good.replace("\nstaff_message_at=2026-09-14T15:00:00+08:00", ""), "沒有時間戳"),
                           ("# 收據\n- 刀：X\n- revision " + self.head + "\n團隊 說照舊部署\n", "沒有固定句型"),
                           (good + "legacy=原話非固定句型\n", "legacy 收據不放行"),
                           (good.replace(f"override ok X {self.head}", f"override ok X {self.parent}"), "句型裡的 rev 是舊的（Codex：舊 rev 的 override 套到新 rev）"),
                           (good.replace("2026-09-14\n", "2099-01-01\n"), "授權日期在未來"),
-                          (good.replace("wilson_message_at=2026-09-14T15:00:00+08:00", "wilson_message_at=2026-09-13T15:00:00+08:00"), "時間戳日期與授權日期不同"),
-                          (good.replace("wilson_message_at=2026-09-14T15:00:00+08:00", "wilson_message_at=2026-13-99T99:99:00+08:00"), "時間戳不合法")):
+                          (good.replace("staff_message_at=2026-09-14T15:00:00+08:00", "staff_message_at=2026-09-13T15:00:00+08:00"), "時間戳日期與授權日期不同"),
+                          (good.replace("staff_message_at=2026-09-14T15:00:00+08:00", "staff_message_at=2026-13-99T99:99:00+08:00"), "時間戳不合法")):
             (self.root / rel).write_text(body, encoding="utf-8")
             problems = kl.override_receipt(rows["X"], self.root, strict=True, today=ok_today, rev=self.head)[1]
             self.assertTrue(problems, why)
@@ -264,7 +264,7 @@ class PreDeployCheck(unittest.TestCase):
         # 同一天、但時間戳晚於「現在」也不行（Codex r2：比到秒）
         tz = datetime.timezone(datetime.timedelta(hours=8))
         morning = datetime.datetime(2026, 9, 14, 10, 0, tzinfo=tz)
-        late = good.replace("wilson_message_at=2026-09-14T15:00:00+08:00", "wilson_message_at=2026-09-14T23:59:00+08:00")
+        late = good.replace("staff_message_at=2026-09-14T15:00:00+08:00", "staff_message_at=2026-09-14T23:59:00+08:00")
         (self.root / rel).write_text(late, encoding="utf-8")
         problems = kl.override_receipt(rows["X"], self.root, strict=True, today=datetime.date(2026, 9, 14), rev=self.head, now=morning)[1]
         self.assertTrue(any("晚於現在" in p for p in problems), problems)

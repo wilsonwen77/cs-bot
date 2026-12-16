@@ -44,7 +44,7 @@ class HandledByTests(unittest.TestCase):
 
 
 class ResolutionLabelTests(unittest.TestCase):
-    def test_the_five_outcomes_wilson_asked_for_exist(self):
+    def test_the_five_outcomes_staff_asked_for_exist(self):
         for key in ("solved", "no_response", "duplicate", "transferred", "needs_followup"):
             self.assertIn(key, RESOLUTION_LABELS)
 

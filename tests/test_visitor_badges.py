@@ -117,8 +117,8 @@ class ContactExtractionTests(unittest.TestCase):
         self.assertEqual(cp.extract_contact("0933 455 355")[0], "0900000000")
 
     def test_email_is_extracted(self):
-        self.assertEqual(cp.extract_contact("信箱 wilson@example.com 謝謝"),
-                         (None, "wilson@example.com"))
+        self.assertEqual(cp.extract_contact("信箱 staff@example.com 謝謝"),
+                         (None, "staff@example.com"))
 
     def test_prompt_text_is_not_a_contact(self):
         # deny 面：#189 實際踩過——第一個「聯絡方式：」是表單提示語。

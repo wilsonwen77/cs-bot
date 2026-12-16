@@ -497,7 +497,7 @@ class TheOnlyPathToACustomersPhoneTests(unittest.IsolatedAsyncioTestCase):
     """
 
     ROW = {"id": 7, "tenant_id": 21, "name": "媽媽族試發", "status": broadcast.APPROVED}
-    ACTOR = SimpleNamespace(role="supervisor", tenant_ids={21}, username="wilson")
+    ACTOR = SimpleNamespace(role="supervisor", tenant_ids={21}, username="staff")
 
     async def _post(self, allow_list: str, *, token: str = "TOKEN", sender=None):
         import httpx

@@ -7,7 +7,7 @@
 查下來：
     - 真正 role == "admin" 的身分會通過 `admin_audit_trail` 那一層；
     - 正式站當時唯一有效的後台登入是 uttec.agent1（supervisor），
-      wilson.admin 兩天內沒有任何有效 session；
+      staff.admin 兩天內沒有任何有效 session；
     - 而舊的 403 只有一行 JSON，**在寫稽核之前就返回**——被擋的那一刻
       伺服器認為你是誰，事後沒有任何地方查得到。
 
@@ -33,7 +33,7 @@ import httpx  # noqa: E402
 from app import admin, main  # noqa: E402
 from app.admin_auth import Actor  # noqa: E402
 
-ADMIN = Actor(4, "wilson.admin", "團隊 Wen", "admin", frozenset())
+ADMIN = Actor(4, "staff.admin", "Demo User", "admin", frozenset())
 SUPERVISOR = Actor(9, "uttec.agent1", "uttec.agent1", "supervisor", frozenset({21}))
 AGENT = Actor(6, "ut.agent", "UT 客服人員", "agent", frozenset({21}))
 HTML_ACCEPT = {"accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
@@ -152,7 +152,7 @@ class HeaderSaysWhoYouAreAndLetsYouLeave(unittest.TestCase):
     def test_admin_is_labelled_admin(self):
         header = self._render(ADMIN)
         header = header[header.index("<header>"):header.index("</header>")]
-        self.assertIn("wilson.admin", header)
+        self.assertIn("staff.admin", header)
         self.assertIn("管理員", header)
 
     def test_logout_is_there_even_when_identity_is_unknown(self):

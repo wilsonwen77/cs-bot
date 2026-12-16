@@ -29,7 +29,7 @@ def _emergency():
 
 
 def _named_admin():
-    return admin.admin_auth.Actor(7, "wilson", "團隊", "admin", frozenset())
+    return admin.admin_auth.Actor(7, "staff", "團隊", "admin", frozenset())
 
 
 class EmergencyIdentificationTests(unittest.TestCase):

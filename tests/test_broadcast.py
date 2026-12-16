@@ -107,7 +107,7 @@ class BroadcastTests(IsolatedSchemaTestCase):
         先讀再寫會兩邊都通過檢查然後各送一次。"""
         await self._people(2)
         campaign_id = await self._campaign()
-        await broadcast.approve(self.pool, campaign_id, "wilson")
+        await broadcast.approve(self.pool, campaign_id, "staff")
         first = await broadcast.claim_for_sending(self.pool, campaign_id)
         second = await broadcast.claim_for_sending(self.pool, campaign_id)
         self.assertTrue(first)
@@ -119,7 +119,7 @@ class BroadcastTests(IsolatedSchemaTestCase):
         直接寫 broadcast_deliveries 而不是跑整個送出流程：這裡要測的是
         finish() 怎麼判狀態，而不是送出層怎麼跑。
         """
-        await broadcast.approve(self.pool, campaign_id, "wilson")
+        await broadcast.approve(self.pool, campaign_id, "staff")
         self.assertTrue(await broadcast.claim_for_sending(self.pool, campaign_id))
         async with self.pool.acquire() as conn:
             ids = [r["id"] for r in await conn.fetch(
@@ -190,9 +190,9 @@ class BroadcastTests(IsolatedSchemaTestCase):
 
     async def test_approving_twice_is_refused(self):
         campaign_id = await self._campaign()
-        await broadcast.approve(self.pool, campaign_id, "wilson")
+        await broadcast.approve(self.pool, campaign_id, "staff")
         with self.assertRaises(broadcast.BroadcastError):
-            await broadcast.approve(self.pool, campaign_id, "wilson")
+            await broadcast.approve(self.pool, campaign_id, "staff")
 
     # ------------------------------------------------------------- 取消
     async def test_a_draft_can_be_cancelled(self):
@@ -204,7 +204,7 @@ class BroadcastTests(IsolatedSchemaTestCase):
     async def test_a_campaign_already_sending_cannot_be_cancelled(self):
         """送出去的訊息收不回來——這時候假裝可以取消比不能取消更糟。"""
         campaign_id = await self._campaign()
-        await broadcast.approve(self.pool, campaign_id, "wilson")
+        await broadcast.approve(self.pool, campaign_id, "staff")
         await broadcast.claim_for_sending(self.pool, campaign_id)
         with self.assertRaises(broadcast.BroadcastError) as caught:
             await broadcast.cancel(self.pool, campaign_id, "反悔了")

@@ -476,7 +476,7 @@ class PrivacyTests(unittest.TestCase):
 
 
 PHONE = "0912345678"
-EMAIL = "wilson@example.com"
+EMAIL = "staff@example.com"
 LANDLINE = "0223456789"
 BRAND_ID = 7
 
@@ -783,10 +783,10 @@ class MaskingTests(unittest.TestCase):
         self.assertNotIn("345", masked)
 
     def test_an_email_keeps_the_domain_and_one_letter(self):
-        masked = _mask_contact("wilson@example.com")
+        masked = _mask_contact("staff@example.com")
         self.assertTrue(masked.startswith("w"))
         self.assertTrue(masked.endswith("@example.com"))
-        self.assertNotIn("wilson", masked)
+        self.assertNotIn("staff", masked)
 
     def test_no_contact_means_empty_not_a_fake_value(self):
         self.assertEqual(_mask_contact(None), "")

@@ -291,7 +291,7 @@ class TheAdminFormActuallyStoresItTests(unittest.IsolatedAsyncioTestCase):
     使用者填了、按了、頁面跳轉了，然後值不見了。
     """
 
-    OWNER = SimpleNamespace(role="admin", tenant_ids={21}, username="wilson")
+    OWNER = SimpleNamespace(role="admin", tenant_ids={21}, username="staff")
 
     async def _save(self, **fields):
         from app import admin

@@ -57,7 +57,7 @@ class LineDomainRoutingTests(unittest.TestCase):
             self.assertNotIn("保證", text)
             self.assertNotRegex(text, r"\d+\s*%")
 
-    def test_wilson_confirmed_priority_verticals_are_humanized(self):
+    def test_staff_confirmed_priority_verticals_are_humanized(self):
         medical, _ = response("medical_professional")
         self.assertIn("本人或家屬同意", medical)
         self.assertIn("照護參考", medical)

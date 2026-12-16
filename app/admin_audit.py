@@ -95,7 +95,7 @@ async def _search(pool, *, who: str, what: str, days: int,
     """查稽核。
 
     三個條件都用 ILIKE 而不是等值比對，理由各不相同：
-        who   打「wilson」要找得到，不必記得完整帳號。
+        who   打「staff」要找得到，不必記得完整帳號。
         what  同一個問題可以從動作（VIEW_CONTACT）或從路徑（/admin/members/42）
               兩邊問，而使用者不會知道自己要搜的是哪一欄——所以兩欄一起比。
         —— 代價是不會用到索引。這是刻意的取捨：稽核表一天長幾百列，

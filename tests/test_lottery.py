@@ -347,13 +347,13 @@ class LotteryTests(IsolatedSchemaTestCase):
         lottery_id = await self._lottery(winner_count=1, require_tag_slug=None)
         entered = await self._entrants(lottery_id, 4)
         await lottery.close_entries(self.pool, lottery_id)
-        await lottery.draw(self.pool, lottery_id, drawn_by="wilson", apply=True)
+        await lottery.draw(self.pool, lottery_id, drawn_by="staff", apply=True)
 
         result = await lottery.result(self.pool, lottery_id)
         draw_row = result["draw"]
         self.assertIsNotNone(draw_row, "開完獎卻沒有開獎紀錄")
         self.assertEqual(draw_row["entrant_count"], 4)
-        self.assertEqual(draw_row["drawn_by"], "wilson")
+        self.assertEqual(draw_row["drawn_by"], "staff")
         self.assertEqual(draw_row["method"], lottery.METHOD)
         self.assertIsNotNone(draw_row["drawn_at"])
         snapshot = [e["member_id"] for e in draw_row["entrants"]]

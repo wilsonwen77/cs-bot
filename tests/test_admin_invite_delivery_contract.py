@@ -2,8 +2,8 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).parents[1]
-INTENT = (ROOT / ".claude/intent/ut-send-wilson-admin-invite-20260831.md").read_text(encoding="utf-8")
-EVIDENCE = (ROOT / "evidence/ut-send-wilson-admin-invite-20260831/verification-summary.md").read_text(encoding="utf-8")
+INTENT = (ROOT / ".claude/intent/ut-send-staff-admin-invite-20260831.md").read_text(encoding="utf-8")
+EVIDENCE = (ROOT / "evidence/ut-send-staff-admin-invite-20260831/verification-summary.md").read_text(encoding="utf-8")
 
 
 class 團隊AdminInviteDeliveryContractTests(unittest.TestCase):

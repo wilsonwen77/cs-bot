@@ -91,7 +91,7 @@ class ShortLinkTests(IsolatedSchemaTestCase):
     # ------------------------------------------------------------ allow
     async def test_creating_a_link_gives_back_a_code_that_resolves(self):
         code = await short_links.create(self.pool, self.brand_a, self.TARGET,
-                                        campaign="autumn", created_by="wilson")
+                                        campaign="autumn", created_by="staff")
         self.assertEqual(len(code), short_links.CODE_LENGTH)
         self.assertEqual(await short_links.resolve(self.pool, code), self.TARGET)
 

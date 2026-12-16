@@ -51,7 +51,7 @@ ALTER TABLE members
     ADD COLUMN IF NOT EXISTS birth_month         SMALLINT,
     ADD COLUMN IF NOT EXISTS birth_day           SMALLINT,
 
-    -- 這個生日是哪裡來的：'form:birthday'、'agent:wilson'……
+    -- 這個生日是哪裡來的：'form:birthday'、'agent:staff'……
     -- 之後一定會有人問「這個日期是誰填的」，尤其在祝錯人之後。
     ADD COLUMN IF NOT EXISTS birthday_source     TEXT,
     -- 最後一次更新時間。與 updated_at 分開：一個是「這列有沒有動過」，

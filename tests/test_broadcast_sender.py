@@ -90,7 +90,7 @@ class BroadcastSenderTests(IsolatedSchemaTestCase):
             criteria=segments.Criteria(tenant_id=self.tenant_id),
             messages=self.messages, created_by="tester")
         if approved:
-            await broadcast.approve(self.pool, campaign_id, "wilson")
+            await broadcast.approve(self.pool, campaign_id, "staff")
         return campaign_id
 
     async def _deliveries(self, campaign_id: int) -> list[dict]:
@@ -222,7 +222,7 @@ class BroadcastSenderTests(IsolatedSchemaTestCase):
             messages=line_messages.as_request(
                 line_messages.text_message("{{會員姓名}}您好，秋季保養開始了")),
             created_by="tester")
-        await broadcast.approve(self.pool, campaign_id, "wilson")
+        await broadcast.approve(self.pool, campaign_id, "staff")
 
         push = FakePush()
         await broadcast_sender.send_campaign(

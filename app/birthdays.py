@@ -261,7 +261,7 @@ async def set_birthday(pool, *, tenant_id: int, member_id: int,
     顧客要求刪除生日與客服打錯要重填是同一個動作，分成兩支函式的話，
     其中一支遲早會忘了把 birthday_source 一起清掉。
 
-    `source` 記「這個生日是誰填的」：'form:birthday'、'agent:wilson'……
+    `source` 記「這個生日是誰填的」：'form:birthday'、'agent:staff'……
     之後一定會有人問這句話，尤其在祝錯人之後。
     """
     if not tenant_id:
