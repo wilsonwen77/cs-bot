@@ -9,6 +9,17 @@ web chat widget and an email channel), combining an **AI assistant** with a
 > names such as `UTTEC` / `fit-notes` remain only as **demo example tenants**.
 > See `PROJECT-OVERVIEW.md` for the full sanitization statement.
 
+## 🎬 See it in action
+
+[![Sprite — live demo](docs/sprite-intro-preview.gif)](https://demo.360port.top)
+
+A short tour of the web chat assistant: ask in **any language**, get instant
+answers around the clock, and the assistant stays **honest** — it hands off to a
+human instead of making things up.
+
+- ▶ **[Watch the full intro](docs/sprite-intro-1080p.mp4)** (1080p, with voice-over & captions)
+- 💬 **[Try the live demo](https://demo.360port.top)** — no sign-up, just start typing
+
 ## What it does
 
 - **AI assistant** — answers customers from a knowledge base using hybrid
